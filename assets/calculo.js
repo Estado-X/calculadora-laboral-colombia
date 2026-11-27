@@ -5,13 +5,44 @@
 (function (raiz) {
   "use strict";
 
-  // Valores de 2026. Se actualizan cada enero (ver README, «Úsalo o adáptalo»).
+  // Valores de cada año. Cambian cada enero (ver CONTRIBUTING.md, «Cargar los valores de un año nuevo»).
+  // Solo entran valores ya publicados en la norma oficial; lo que falta va en null y la página lo pide.
   const PARAMETROS_2026 = {
     anio: 2026,
     smmlv: 1750905,          // Decreto 1469 de 2025
     auxilioTransporte: 249095, // Decreto 1470 de 2025
     uvt: 52374,              // Resolución DIAN 000238 de 2025
+    fuentes: {
+      smmlv: "Decreto 1469 de 2025",
+      auxilioTransporte: "Decreto 1470 de 2025",
+      uvt: "Resolución DIAN 000238 de 2025",
+    },
   };
+
+  // 2027: pendientes al 26 de noviembre de 2026. El salario mínimo y el auxilio se fijan por
+  // decreto a más tardar a fin de diciembre; la UVT, por resolución de la DIAN.
+  // Cuando salgan, se escriben aquí con su norma (y se corre `node --test pruebas/`).
+  const PARAMETROS_2027 = {
+    anio: 2027,
+    smmlv: null,
+    auxilioTransporte: null,
+    uvt: null,
+    fuentes: { smmlv: null, auxilioTransporte: null, uvt: null },
+  };
+
+  const PARAMETROS_POR_ANIO = { 2026: PARAMETROS_2026, 2027: PARAMETROS_2027 };
+  const ANIOS = Object.keys(PARAMETROS_POR_ANIO).map(Number).sort();
+  const ANIO_POR_DEFECTO = 2026;
+  const CAMPOS_DEL_ANIO = ["smmlv", "auxilioTransporte", "uvt"];
+
+  function parametrosDelAnio(anio) {
+    return PARAMETROS_POR_ANIO[Number(anio)] || null;
+  }
+  // Lista de valores que todavía no están publicados (null) para un año.
+  function pendientes(p) {
+    if (!p) return CAMPOS_DEL_ANIO.slice();
+    return CAMPOS_DEL_ANIO.filter((k) => !(typeof p[k] === "number" && p[k] > 0));
+  }
 
   // Riesgos laborales (ARL) por clase de riesgo, Decreto 1295 de 1994 y Decreto 1072 de 2015.
   const ARL = { 1: 0.00522, 2: 0.01044, 3: 0.02436, 4: 0.0435, 5: 0.0696 };
@@ -183,7 +214,8 @@
   }
 
   const API = {
-    PARAMETROS_2026, ARL, tasaSolidaridad, retencionUVT, retencionMensual,
+    PARAMETROS_2026, PARAMETROS_2027, PARAMETROS_POR_ANIO, ANIOS, ANIO_POR_DEFECTO, CAMPOS_DEL_ANIO,
+    parametrosDelAnio, pendientes, ARL, tasaSolidaridad, retencionUVT, retencionMensual,
     contratoLaboral, prestacionServicios,
     honorarioEquivalente, salarioEquivalente, honorarioMismoCosto, salarioMismoCosto,
   };
