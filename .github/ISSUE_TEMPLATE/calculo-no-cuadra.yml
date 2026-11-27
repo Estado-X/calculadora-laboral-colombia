@@ -1,0 +1,43 @@
+name: Un cálculo no me cuadra
+description: La calculadora da una cifra distinta a la que esperabas.
+title: "Cálculo: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Con los valores que pongas aquí armamos una prueba para que no vuelva a pasar.
+        **No escribas datos personales** (nombres, cédulas, contratos): GitHub es público. Bastan los valores.
+  - type: input
+    id: enlace
+    attributes:
+      label: Enlace de la cuenta
+      description: Copia la dirección de la página después de escribir los valores (guarda la mirada y los dos valores).
+      placeholder: "https://estado-x.github.io/calculadora-laboral-colombia/#mirada=persona&salario=4000000&honorario=4000000"
+  - type: dropdown
+    id: mirada
+    attributes:
+      label: Mirada
+      options:
+        - Me ofrecen un trabajo
+        - Voy a contratar a alguien
+    validations:
+      required: true
+  - type: textarea
+    id: valores
+    attributes:
+      label: Valores y ajustes que usaste
+      description: Salario, honorario, año de las reglas, clase de riesgo, retención sí o no, exoneración sí o no.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué cifra da la calculadora y qué cifra esperabas
+    validations:
+      required: true
+  - type: textarea
+    id: fuente
+    attributes:
+      label: De dónde sale tu cifra
+      description: La norma, la guía oficial o la liquidación que usaste (con enlace si lo tienes).

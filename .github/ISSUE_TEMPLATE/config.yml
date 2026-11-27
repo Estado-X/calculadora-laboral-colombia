@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Guía para colaborar
+    url: https://github.com/Estado-X/calculadora-laboral-colombia/blob/main/CONTRIBUTING.md
+    about: Cómo ayudar, reglas de la casa y cómo cargar los valores de un año nuevo.

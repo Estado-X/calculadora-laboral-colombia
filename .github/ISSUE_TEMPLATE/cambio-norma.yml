@@ -1,0 +1,31 @@
+name: Cambió una norma
+description: Salió un decreto, una resolución o una sentencia que cambia la cuenta o las señales.
+title: "Norma: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Por ejemplo: el decreto del salario mínimo de un año nuevo, la resolución de la UVT de la DIAN o una sentencia que cambie las reglas.
+        Solo entra lo que ya está **publicado** en la fuente oficial.
+  - type: input
+    id: norma
+    attributes:
+      label: Norma
+      description: Tipo, número y fecha (por ejemplo, «Decreto 1469 del 29 de diciembre de 2025»).
+    validations:
+      required: true
+  - type: input
+    id: enlace
+    attributes:
+      label: Enlace a la fuente oficial
+      description: Diario Oficial, Secretaría del Senado, DIAN, Ministerio del Trabajo, Corte Constitucional o Corte Suprema.
+    validations:
+      required: true
+  - type: textarea
+    id: cambio
+    attributes:
+      label: Qué cambia
+      description: El valor nuevo o la regla nueva, y desde cuándo rige.
+    validations:
+      required: true

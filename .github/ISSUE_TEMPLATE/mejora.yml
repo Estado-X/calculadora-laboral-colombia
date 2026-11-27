@@ -1,0 +1,20 @@
+name: Propón una mejora
+description: Una idea para que la calculadora sirva más.
+title: "Mejora: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué te gustaría poder hacer
+      description: Cuéntalo desde tu caso (sin datos personales).
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo te imaginas la solución
+  - type: textarea
+    id: fuente
+    attributes:
+      label: Norma o fuente oficial, si aplica
