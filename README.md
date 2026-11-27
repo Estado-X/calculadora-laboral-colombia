@@ -48,16 +48,16 @@ La ley no mira el nombre del contrato sino cómo funciona: si hay trabajo person
 
 | Señal | Fuente |
 |---|---|
-| El servicio se presta en persona (base: activa la presunción de contrato de trabajo) | CST, art. 23, literal a, y art. 24 |
-| Hay un horario o una jornada que fija quien contrata | CST, art. 23, literal b; Corte Suprema, SL1439-2021 |
+| El servicio se presta en persona (base: activa la presunción de contrato de trabajo, que admite prueba en contrario; con los empleados públicos las reglas son otras) | CST, art. 23, literal a, y arts. 24 y 4 |
+| Hay un horario o una jornada que fija quien contrata | Corte Suprema, SL1439-2021; CST, art. 23, literal b |
 | Hay órdenes sobre el modo, el tiempo o la cantidad de trabajo, y supervisión | CST, art. 23, literal b; Corte Suprema, SL1439-2021 y SL4479-2020 |
 | Se imponen reglamentos o sanciones disciplinarias | CST, art. 23, literal b; Corte Suprema, SL1439-2021 |
-| El trabajo se hace en el lugar y con los medios de quien contrata | Corte Suprema, SL1439-2021; CST, art. 34 |
-| El trabajo es continuo, mes tras mes o con contratos que se renuevan | CST, art. 23, literal b; Corte Suprema, SL1439-2021 |
+| El trabajo se hace en el lugar y con los medios de quien contrata | Corte Suprema, SL1439-2021; CST, art. 34, por contraste |
+| El trabajo es continuo, mes tras mes o con contratos que se renuevan | Corte Suprema, SL1439-2021 |
 | Hay un solo beneficiario del trabajo, o se pide exclusividad | Corte Suprema, SL1439-2021 y SL4479-2020 |
 | La persona tiene un cargo o hace parte de la organización como el personal de planta | Corte Suprema, SL1439-2021 y SL4479-2020 |
 
-Con una o dos señales la página dice que por sí solas no prueban una relación laboral; con tres o más, que hay señales de que podría tratarse de una. Después explica qué hacer: guardar pruebas, pedir orientación gratis en el Ministerio del Trabajo o en un consultorio jurídico (Ley 2113 de 2021), que el inspector no declara derechos (CST, art. 486), los plazos de prescripción (CST, arts. 488 y 489) y las reglas propias de las entidades públicas (Corte Constitucional, C-614 de 2009).
+Con una o dos señales la página dice que por sí solas no prueban una relación laboral; con tres o más, que hay señales de que podría tratarse de una. Después explica qué hacer: guardar pruebas, pedir orientación gratis en el Ministerio del Trabajo o en un consultorio jurídico (Ley 2113 de 2021), que el inspector no declara derechos (CST, art. 486), los plazos de prescripción (CST, arts. 488 y 489) y las reglas propias de las entidades públicas (Decreto Ley 2400 de 1968, art. 2; Corte Constitucional, C-614 de 2009).
 
 Textos oficiales, verificados el 26 de noviembre de 2026: [Código Sustantivo del Trabajo](http://www.secretariasenado.gov.co/senado/basedoc/codigo_sustantivo_trabajo.html) (con la Ley 2466 de 2025) · [Constitución, art. 53](http://www.secretariasenado.gov.co/senado/basedoc/constitucion_politica_1991_pr001.html) · [C-154 de 1997](https://www.corteconstitucional.gov.co/relatoria/1997/C-154-97.htm) · [C-614 de 2009](https://www.corteconstitucional.gov.co/relatoria/2009/C-614-09.htm) · [SL1439-2021](https://cortesuprema.gov.co/corte/wp-content/uploads/2021/05/SL1439-2021.pdf) · [SL4479-2020](https://cortesuprema.gov.co/corte/wp-content/uploads/relatorias/la/bfeb2021/SL4479-2020.pdf) · [Ley 2113 de 2021](http://www.secretariasenado.gov.co/senado/basedoc/ley_2113_2021.html) · [Ministerio del Trabajo, líneas de atención](https://www.mintrabajo.gov.co/atencion-al-ciudadano/transparencia/telefonos-fijos-y-moviles-lineas-gratuitas-y-fax).
 
@@ -137,9 +137,9 @@ The rules, values and legal sources are listed in the Spanish table above. In sh
 
 1. Fork this repository.
 2. Turn on GitHub Pages (Settings → Pages → `main` branch, root folder).
-3. To try it locally: `python -m http.server` and open `http://localhost:8000`. To run the tests: `node --test pruebas/calculo.test.js` (Node 18+, nothing to install).
+3. To try it locally: `python -m http.server` and open `http://localhost:8000`. To run the tests: `node --test pruebas/` (Node 18+, nothing to install).
 
-**Every January** the minimum wage, transport allowance and UVT change: update `PARAMETROS_2026` in `assets/calculo.js` and run the tests. Meanwhile, anyone can type the new values under "Ajustes y valores del año".
+**Every January** the minimum wage, transport allowance and UVT change: the steps to load them (`PARAMETROS_<year>` in `assets/calculo.js`) are in [CONTRIBUTING.md](CONTRIBUTING.md). Meanwhile, anyone can type the new values under "Ajustes y valores del año".
 
 ### Limits
 

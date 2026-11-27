@@ -16,11 +16,11 @@
   /* datos: {
        mirada: "persona" | "empresa", anio, salario, honorario, claseRiesgo, retencion (bool),
        contrato: resultado de Calculo.contratoLaboral, prestacion: resultado de Calculo.prestacionServicios,
-       equivalente: honorario que iguala (neto en "persona", costo en "empresa")
+       equivalente: honorario que iguala (neto en "persona", costo en "empresa"),
+       exonerado (bool), valoresAMano: { smmlv, auxilioTransporte, uvt } o null
      } */
   function enlace(d) {
-    const anio = d.anio && d.anio !== 2026 ? `&anio=${d.anio}` : "";
-    return `${PAGINA}#mirada=${d.mirada}&salario=${d.salario}&honorario=${d.honorario}${anio}`;
+    return `${PAGINA}#mirada=${d.mirada}&salario=${d.salario}&honorario=${d.honorario}&anio=${d.anio}`;
   }
 
   function textoResumen(d) {
@@ -45,9 +45,13 @@
     }
     l.push("");
     l.push(`Incluye prima, cesantías e intereses, vacaciones, aportes a salud y pensión, Fondo de Solidaridad Pensional` +
-      (persona ? "" : ", caja de compensación, ICBF y SENA") +
+      (persona ? "" : d.exonerado ? ", caja de compensación (con la exoneración de salud, ICBF y SENA del art. 114-1 del Estatuto Tributario)" : ", caja de compensación, ICBF y SENA") +
       `, riesgo laboral clase ${ROMANO[d.claseRiesgo] || d.claseRiesgo}` +
       (d.retencion ? " y retención en la fuente (art. 383 del Estatuto Tributario)." : ", sin retención en la fuente."));
+    if (d.valoresAMano) {
+      const v = d.valoresAMano;
+      l.push(`Valores del año escritos a mano (no son los publicados): salario mínimo ${pesos(v.smmlv)}, auxilio de transporte ${pesos(v.auxilioTransporte)} y UVT ${pesos(v.uvt)}.`);
+    }
     l.push("Es una guía para comparar, no una liquidación oficial ni asesoría legal o tributaria.");
     l.push(`Hecho con la calculadora abierta y gratis de Estado X: ${enlace(d)}`);
     return l.join("\n");

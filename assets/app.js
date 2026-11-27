@@ -31,7 +31,7 @@
     return {
       anio: P0.anio,
       smmlv: leer($("p-smmlv")) || P0.smmlv,
-      auxilioTransporte: leer($("p-aux")) || (P0.auxilioTransporte == null ? null : 0),
+      auxilioTransporte: leer($("p-aux")) || P0.auxilioTransporte,
       uvt: leer($("p-uvt")) || P0.uvt,
     };
   }
@@ -71,6 +71,8 @@
     const h = leer($("honorario"));
     document.querySelectorAll("[data-anio]").forEach((e) => (e.textContent = p.anio));
     ponerEnlace(s, h);
+    $("resumen-texto").hidden = true;
+    $("estado-copia").textContent = "";
 
     const faltan = faltantes(p);
     if (faltan.length) {
@@ -108,12 +110,16 @@
     ultimo = {
       mirada, anio: p.anio, salario: s, honorario: h, claseRiesgo: op.claseRiesgo, retencion: op.retencion,
       contrato: c, prestacion: ps, equivalente: parseInt($("equivalente").dataset.valor || "0", 10),
+      exonerado: op.exonerado,
+      valoresAMano: C.CAMPOS_DEL_ANIO.some((k) => p[k] !== P0[k]) ? { smmlv: p.smmlv, auxilioTransporte: p.auxilioTransporte, uvt: p.uvt } : null,
     };
   }
 
   // Deja la vista sin cuenta (faltan valores) con un mensaje en el veredicto.
   function limpiar(cifra, texto) {
     ultimo = null;
+    $("v-etq").textContent = mirada === "persona" ? "Diferencia al año en tu bolsillo" : "Diferencia de costo al año";
+    ["ayuda-salario", "ayuda-honorario"].forEach((id) => { $(id).textContent = ""; $(id).classList.remove("alerta"); });
     $("v-cifra").textContent = cifra;
     $("v-per").textContent = "";
     $("v-texto").textContent = texto;
@@ -123,11 +129,17 @@
     $("equivalente").dataset.valor = "";
   }
 
-  // El enlace para compartir guarda la mirada, los dos valores y el año (si no es el de siempre).
+  // El enlace para compartir guarda la mirada, los dos valores y el año.
+  // Si la página se abrió con un ancla a una sección (por ejemplo #senales), no se toca hasta que la persona use la calculadora.
+  let respetarAncla = /^#[\w-]+$/.test(location.hash) && !/(mirada|salario|honorario|anio)=/.test(location.hash);
   function ponerEnlace(s, h) {
-    const a = anio !== C.ANIO_POR_DEFECTO ? `&anio=${anio}` : "";
-    try { history.replaceState(null, "", `#mirada=${mirada}&salario=${s}&honorario=${h}${a}`); } catch (e) { /* sin efecto */ }
+    if (respetarAncla) return;
+    try { history.replaceState(null, "", `#mirada=${mirada}&salario=${s}&honorario=${h}&anio=${anio}`); } catch (e) { /* sin efecto */ }
   }
+  ["input", "change", "click"].forEach((t) => document.querySelector("main").addEventListener(t, (ev) => {
+    if (ev.target.closest("#valores, .mirada")) respetarAncla = false;
+  }, true));
+  document.querySelector(".mirada").addEventListener("click", () => { respetarAncla = false; }, true);
 
   // Cifra corta para la barra del celular: «−$10,7 millones».
   function corto(n) {
@@ -368,7 +380,7 @@
     const actualizar = () => {
       const mostrar = angosta.matches && !visibles.has("veredicto") && !visibles.has("pie") && !visibles.has("comparacion");
       barra.hidden = !mostrar;
-      document.body.classList.toggle("con-barra", mostrar);
+      document.body.style.paddingBottom = mostrar ? `${barra.offsetHeight}px` : "";
     };
     const obs = new IntersectionObserver((entradas) => {
       entradas.forEach((e) => { if (e.isIntersecting) visibles.add(e.target.dataset.zona); else visibles.delete(e.target.dataset.zona); });
@@ -378,7 +390,9 @@
     zonas.forEach(([el, z]) => { el.dataset.zona = z; obs.observe(el); });
     if (angosta.addEventListener) angosta.addEventListener("change", actualizar);
     $("barra-fija-boton").addEventListener("click", () => {
-      const destino = ultimo ? $("t-comparacion") : (faltantes(parametros()).length ? $("ajustes") : $("valores"));
+      const pendientes = faltantes(parametros()).length > 0;
+      if (pendientes) $("ajustes").open = true;
+      const destino = ultimo ? $("t-comparacion") : (pendientes ? $("ajustes") : $("valores"));
       destino.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
       if (ultimo) destino.focus({ preventScroll: true });
     });
@@ -459,9 +473,11 @@
     if (q.get("salario")) escribir($("salario"), parseInt(q.get("salario"), 10) || 0);
     if (q.get("honorario")) escribir($("honorario"), parseInt(q.get("honorario"), 10) || 0);
     const a = parseInt(q.get("anio") || String(C.ANIO_POR_DEFECTO), 10);
-    if (a !== anio) ponerAnio(a);
+    if (a !== anio || !iniciado) ponerAnio(a);
+    iniciado = true;
     ponerMirada(q.get("mirada") || mirada);
   }
+  let iniciado = false;
   armarSenales();
   restablecer();
   desdeEnlace();

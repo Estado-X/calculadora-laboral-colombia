@@ -52,9 +52,11 @@ test("Una o dos señales: «algunas»; tres o más: «varias»", () => {
   assert.equal(r.personal, true);
 });
 
-test("La prestación personal sola no da señales de subordinación", () => {
+test("La prestación personal sola no da señales: pide contestar las demás", () => {
   const r = S.evaluar({ personal: "si" });
-  assert.equal(r.nivel, "ninguna");
+  assert.equal(r.nivel, "incompleto");
+  assert.match(S.textoNivel(r, "persona"), /preguntas 2 a 8/);
+  assert.equal(S.evaluar({ horario: "nose", ordenes: "nose" }).nivel, "incompleto");
   assert.equal(r.personal, true);
   assert.equal(r.contestadas, 1);
 });
@@ -73,7 +75,7 @@ test("El texto del nivel nunca da un veredicto y dice el número de señales", (
       const ids = S.SENALES.filter((s) => !s.base).slice(0, n).map((s) => s.id);
       const r = S.evaluar(Object.fromEntries(ids.map((id) => [id, "si"]).concat([["personal", "no"]])));
       const t = S.textoNivel(r, mirada);
-      assert.ok(!/\{n\}/.test(t), "sin marcador suelto");
+      assert.ok(!/\{(n|total)\}/.test(t), "sin marcador suelto");
       assert.ok(!/(es|eres|tienes) un contrato (de trabajo|laboral)|es una relación laboral/i.test(t), `sin veredicto: ${t}`);
       if (n > 0) assert.ok(t.includes(`${n} de 7`), t);
     }
@@ -83,7 +85,8 @@ test("El texto del nivel nunca da un veredicto y dice el número de señales", (
 test("Los textos legales avisan que no son asesoría y que nada se envía", () => {
   assert.match(S.TEXTOS.aviso, /no es asesoría legal/i);
   assert.match(S.TEXTOS.aviso, /no se guardan ni se envían/i);
-  assert.match(S.TEXTOS.queHacer.persona.map((x) => x.texto).join(" "), /juez laboral/);
+  assert.match(S.TEXTOS.queHacer.persona.map((x) => x.texto).join(" "), /lo decide un juez/);
+  assert.match(S.TEXTOS.presuncion.texto, /desvirtuarla/);
 });
 
 test("Cada frase legal de la página lleva su fuente corta", () => {

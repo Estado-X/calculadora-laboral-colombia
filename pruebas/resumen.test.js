@@ -37,10 +37,20 @@ test("Mirada de quien contrata: costos al año", () => {
   assert.match(t, /de costo al año con prestación de servicios/);
 });
 
-test("El enlace lleva la mirada y los valores, y el año solo si no es 2026", () => {
+test("El enlace lleva la mirada, los valores y siempre el año", () => {
   assert.equal(R.enlace(datos("persona", 3000000, 4500000)),
-    "https://estado-x.github.io/calculadora-laboral-colombia/#mirada=persona&salario=3000000&honorario=4500000");
+    "https://estado-x.github.io/calculadora-laboral-colombia/#mirada=persona&salario=3000000&honorario=4500000&anio=2026");
   assert.match(R.enlace(datos("persona", 3000000, 4500000, 2027)), /&anio=2027$/);
+});
+
+test("El resumen dice si los valores del año se escribieron a mano y si hay exoneración", () => {
+  const d = { ...datos("empresa", 4000000, 4000000, 2027), exonerado: true, valoresAMano: { smmlv: 1900000, auxilioTransporte: 270000, uvt: 55000 } };
+  const t = R.textoResumen(d);
+  assert.match(t, /escritos a mano \(no son los publicados\): salario mínimo \$1\.900\.000/);
+  assert.match(t, /exoneración de salud, ICBF y SENA del art\. 114-1/);
+  const sinMano = R.textoResumen({ ...datos("empresa", 4000000, 4000000), exonerado: false, valoresAMano: null });
+  assert.ok(!/escritos a mano/.test(sinMano));
+  assert.match(sinMano, /caja de compensación, ICBF y SENA/);
 });
 
 test("El resumen es corto (cabe en un mensaje) y no lleva datos de la persona", () => {
