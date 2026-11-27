@@ -1,7 +1,10 @@
-/* Calculadora laboral Colombia · interfaz. Usa window.Calculo (assets/calculo.js). */
+/* Calculadora laboral Colombia · interfaz.
+   Usa window.Calculo (assets/calculo.js), window.Senales (assets/senales.js) y window.Resumen (assets/resumen.js). */
 (function () {
   "use strict";
   const C = window.Calculo;
+  const S = window.Senales;
+  const R = window.Resumen;
   const $ = (id) => document.getElementById(id);
 
   // ---------- Formato colombiano ----------
@@ -19,16 +22,20 @@
 
   // ---------- Estado ----------
   let mirada = "persona";
-  const P0 = C.PARAMETROS_2026;
+  let anio = C.ANIO_POR_DEFECTO;
+  let P0 = C.parametrosDelAnio(anio);
+  let ultimo = null; // la última cuenta completa, para el resumen
 
+  // Valores del año: lo escrito en «Ajustes» o, si está vacío, lo publicado (null si aún no sale).
   function parametros() {
     return {
       anio: P0.anio,
       smmlv: leer($("p-smmlv")) || P0.smmlv,
-      auxilioTransporte: leer($("p-aux")) || 0,
+      auxilioTransporte: leer($("p-aux")) || (P0.auxilioTransporte == null ? null : 0),
       uvt: leer($("p-uvt")) || P0.uvt,
     };
   }
+  const faltantes = (p) => C.CAMPOS_DEL_ANIO.filter((k) => p[k] == null);
   function opciones() {
     return {
       claseRiesgo: parseInt($("riesgo").value, 10),
@@ -51,7 +58,7 @@
       `<i style="width:${Math.max(0, (v / max) * 100).toFixed(2)}%;background:${color}" title="${etq}: ${pesos(v)}"></i>`).join("");
     return `<div class="barra"><span class="barra__nombre">${nombre}</span><div class="barra__pista">${partes}</div></div>`;
   }
-  const COL = { oliva: "#73704f", tierra: "#ca8248", vino: "#603338" };
+  const COL = { oliva: "#73704f", cobre: "#c98f63", vino: "#603338" };
   function leyenda(items) {
     return `<div class="leyenda">${items.map(([c, t]) => `<span><b style="background:${c}"></b>${t}</span>`).join("")}</div>`;
   }
@@ -63,14 +70,20 @@
     const s = leer($("salario"));
     const h = leer($("honorario"));
     document.querySelectorAll("[data-anio]").forEach((e) => (e.textContent = p.anio));
+    ponerEnlace(s, h);
 
+    const faltan = faltantes(p);
+    if (faltan.length) {
+      const nombres = { smmlv: "el salario mínimo", auxilioTransporte: "el auxilio de transporte", uvt: "la UVT" };
+      const lista = faltan.map((k) => nombres[k]);
+      const texto = lista.length > 1 ? lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1] : lista[0];
+      limpiar(`Faltan los valores de ${p.anio}`, `Todavía no están publicados ${texto} de ${p.anio}. Escríbelos en «Ajustes y valores del año» cuando salgan, o usa las reglas de ${C.ANIO_POR_DEFECTO}.`);
+      ponerBarra("Faltan valores", `Los de ${p.anio} aún no están publicados`, "Escribirlos");
+      return;
+    }
     if (!s || !h) {
-      $("v-cifra").textContent = "…";
-      $("v-per").textContent = "";
-      $("v-texto").textContent = "Escribe el salario y el honorario para hacer la cuenta.";
-      ["barras", "c-tabla", "p-tabla", "c-extras", "p-extras", "equiv-texto", "c-mes", "p-mes", "c-total-etq", "p-total-etq"].forEach((id) => ($(id).innerHTML = ""));
-      $("c-total").textContent = "…";
-      $("p-total").textContent = "…";
+      limpiar("…", "Escribe el salario y el honorario para hacer la cuenta.");
+      ponerBarra("…", "Escribe los dos valores", "Ir a los valores");
       return;
     }
     const c = C.contratoLaboral(s, p, op);
@@ -86,10 +99,42 @@
       ? `Cotiza sobre un salario mínimo (${pesos(p.smmlv)}), porque el 40 % es menor.`
       : `Cotiza sobre ${pesos(ps.ibc)} al mes (el 40 %).`;
 
-    if (mirada === "persona") renderPersona(c, ps, s, h, p, op);
+    const persona = mirada === "persona";
+    if (persona) renderPersona(c, ps, s, h, p, op);
     else renderEmpresa(c, ps, s, h, p, op);
 
-    try { history.replaceState(null, "", `#mirada=${mirada}&salario=${s}&honorario=${h}`); } catch (e) { /* sin efecto */ }
+    const dif = persona ? ps.netoAnio - c.netoAnio : ps.costoAnio - c.costoAnio;
+    ponerBarra(corto(dif), persona ? "al año con prestación de servicios" : "de costo al año con prestación de servicios");
+    ultimo = {
+      mirada, anio: p.anio, salario: s, honorario: h, claseRiesgo: op.claseRiesgo, retencion: op.retencion,
+      contrato: c, prestacion: ps, equivalente: parseInt($("equivalente").dataset.valor || "0", 10),
+    };
+  }
+
+  // Deja la vista sin cuenta (faltan valores) con un mensaje en el veredicto.
+  function limpiar(cifra, texto) {
+    ultimo = null;
+    $("v-cifra").textContent = cifra;
+    $("v-per").textContent = "";
+    $("v-texto").textContent = texto;
+    ["barras", "c-tabla", "p-tabla", "c-extras", "p-extras", "equiv-texto", "c-mes", "p-mes", "c-total-etq", "p-total-etq"].forEach((id) => ($(id).innerHTML = ""));
+    $("c-total").textContent = "…";
+    $("p-total").textContent = "…";
+    $("equivalente").dataset.valor = "";
+  }
+
+  // El enlace para compartir guarda la mirada, los dos valores y el año (si no es el de siempre).
+  function ponerEnlace(s, h) {
+    const a = anio !== C.ANIO_POR_DEFECTO ? `&anio=${anio}` : "";
+    try { history.replaceState(null, "", `#mirada=${mirada}&salario=${s}&honorario=${h}${a}`); } catch (e) { /* sin efecto */ }
+  }
+
+  // Cifra corta para la barra del celular: «−$10,7 millones».
+  function corto(n) {
+    const signo = n < 0 ? "−" : "+";
+    const a = Math.abs(n);
+    if (a < 1e6) return signo + pesos(a);
+    return `${signo}$${(a / 1e6).toFixed(1).replace(".", ",").replace(/,0$/, "")} millones`;
   }
 
   function renderPersona(c, ps, s, h, p, op) {
@@ -108,9 +153,9 @@
     const max = Math.max(c.ingresosAnio, ps.ingresosAnio);
     const apC = 12 * c.trabajador.aportesMes, apP = 12 * ps.aportes.mes;
     $("barras").innerHTML =
-      barra("Contrato laboral", [[c.netoAnio, COL.oliva, "Te queda"], [apC, COL.tierra, "Aportes"], [c.retencion, COL.vino, "Retención"]], max) +
-      barra("Prestación de servicios", [[ps.netoAnio, COL.oliva, "Te queda"], [apP, COL.tierra, "Aportes"], [ps.retencion, COL.vino, "Retención"]], max) +
-      leyenda([[COL.oliva, "Te queda"], [COL.tierra, "Aportes a salud, pensión y ARL"], [COL.vino, "Retención en la fuente"]]);
+      barra("Contrato laboral", [[c.netoAnio, COL.oliva, "Te queda"], [apC, COL.cobre, "Aportes"], [c.retencion, COL.vino, "Retención"]], max) +
+      barra("Prestación de servicios", [[ps.netoAnio, COL.oliva, "Te queda"], [apP, COL.cobre, "Aportes"], [ps.retencion, COL.vino, "Retención"]], max) +
+      leyenda([[COL.oliva, "Te queda"], [COL.cobre, "Aportes a salud, pensión y ARL"], [COL.vino, "Retención en la fuente"]]);
 
     // Contrato laboral
     $("c-total").textContent = pesos(c.netoAnio);
@@ -181,9 +226,9 @@
     const aportesC = 12 * e.aportesMes;
     const max = Math.max(c.costoAnio, ps.costoAnio);
     $("barras").innerHTML =
-      barra("Contrato laboral", [[directoC, COL.oliva, "Pago mensual"], [prestC, COL.tierra, "Prestaciones"], [aportesC, COL.vino, "Aportes"]], max) +
+      barra("Contrato laboral", [[directoC, COL.oliva, "Pago mensual"], [prestC, COL.cobre, "Prestaciones"], [aportesC, COL.vino, "Aportes"]], max) +
       barra("Prestación de servicios", [[12 * h, COL.oliva, "Pago mensual"], [ps.costoAnio - 12 * h, COL.vino, "Aportes"]], max) +
-      leyenda([[COL.oliva, "Salario o honorarios"], [COL.tierra, "Prestaciones sociales"], [COL.vino, "Aportes y parafiscales"]]);
+      leyenda([[COL.oliva, "Salario o honorarios"], [COL.cobre, "Prestaciones sociales"], [COL.vino, "Aportes y parafiscales"]]);
 
     $("c-total").textContent = pesos(c.costoAnio);
     $("c-total-etq").textContent = "cuesta al año";
@@ -236,6 +281,7 @@
       b.tabIndex = on ? 0 : -1;
     });
     render();
+    renderSenales();
   }
   document.querySelectorAll(".mirada__op").forEach((b) => b.addEventListener("click", () => ponerMirada(b.dataset.mirada)));
   document.querySelector(".mirada").addEventListener("keydown", (ev) => {
@@ -264,20 +310,159 @@
     const v = parseInt($("equivalente").dataset.valor || "0", 10);
     if (v) { escribir($("honorario"), v); render(); }
   });
+  const CAMPOS = [["p-smmlv", "smmlv", "fuente-smmlv"], ["p-aux", "auxilioTransporte", "fuente-aux"], ["p-uvt", "uvt", "fuente-uvt"]];
   function restablecer() {
-    escribir($("p-smmlv"), P0.smmlv);
-    escribir($("p-aux"), P0.auxilioTransporte);
-    escribir($("p-uvt"), P0.uvt);
+    CAMPOS.forEach(([id, k, f]) => {
+      escribir($(id), P0[k] || 0);
+      $(id).placeholder = P0[k] ? "" : "Pendiente";
+      $(f).textContent = (P0.fuentes && P0.fuentes[k]) || (k === "uvt" ? "Pendiente de la resolución de la DIAN" : "Pendiente del decreto");
+    });
+    const pendiente = C.pendientes(P0).length > 0;
+    $("nota-anio").textContent = P0.anio === 2026
+      ? "Valores de 2026. El decreto del salario mínimo tiene demandas pendientes en el Consejo de Estado; si cambia, escribe aquí el valor nuevo."
+      : pendiente
+        ? `Los valores de ${P0.anio} aún no están publicados (revisado el 26 de noviembre de 2026): el salario mínimo y el auxilio de transporte se fijan por decreto, de costumbre a fin de diciembre, y la UVT por resolución de la DIAN. Cuando salgan, escríbelos aquí. La cuenta usa las reglas de hoy, sin la reforma pensional que rige desde el 1 de abril de 2027.`
+        : `Valores de ${P0.anio}. Desde el 1 de abril de 2027 rige la reforma pensional (Ley 2381 de 2024), que esta cuenta todavía no incluye.`;
   }
   $("restablecer").addEventListener("click", () => { restablecer(); render(); });
+
+  // ---------- Año de las reglas ----------
+  function ponerAnio(a) {
+    const nuevo = C.parametrosDelAnio(a) ? Number(a) : C.ANIO_POR_DEFECTO;
+    anio = nuevo;
+    P0 = C.parametrosDelAnio(anio);
+    document.querySelectorAll(".anio__op").forEach((b) => {
+      const on = Number(b.dataset.anioOp) === anio;
+      b.classList.toggle("activa", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    restablecer();
+    if (C.pendientes(P0).length) $("ajustes").open = true;
+    render();
+  }
+  document.querySelectorAll(".anio__op").forEach((b) => b.addEventListener("click", () => {
+    if (Number(b.dataset.anioOp) !== anio) ponerAnio(b.dataset.anioOp);
+  }));
+  document.querySelector(".anio").addEventListener("keydown", (ev) => {
+    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(ev.key)) return;
+    ev.preventDefault();
+    const i = C.ANIOS.indexOf(anio);
+    const paso = ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1;
+    ponerAnio(C.ANIOS[(i + paso + C.ANIOS.length) % C.ANIOS.length]);
+    document.querySelector(".anio__op.activa").focus();
+  });
+
+  // ---------- Barra del resultado en el celular ----------
+  function ponerBarra(cifra, etq, ir = "Ver el detalle") {
+    $("bf-cifra").textContent = cifra;
+    $("bf-etq").textContent = etq;
+    document.querySelector(".barra-fija__ir").textContent = ir;
+    $("barra-fija-boton").setAttribute("aria-label", `${cifra} ${etq}. ${ir}`);
+  }
+  (function barraFija() {
+    const barra = $("barra-fija");
+    const angosta = window.matchMedia("(max-width: 640px)");
+    if (!("IntersectionObserver" in window)) return;
+    const visibles = new Set();
+    const actualizar = () => {
+      const mostrar = angosta.matches && !visibles.has("veredicto") && !visibles.has("pie") && !visibles.has("comparacion");
+      barra.hidden = !mostrar;
+      document.body.classList.toggle("con-barra", mostrar);
+    };
+    const obs = new IntersectionObserver((entradas) => {
+      entradas.forEach((e) => { if (e.isIntersecting) visibles.add(e.target.dataset.zona); else visibles.delete(e.target.dataset.zona); });
+      actualizar();
+    });
+    const zonas = [[$("veredicto"), "veredicto"], [document.querySelector(".pie"), "pie"], [document.querySelector(".figura"), "comparacion"]];
+    zonas.forEach(([el, z]) => { el.dataset.zona = z; obs.observe(el); });
+    if (angosta.addEventListener) angosta.addEventListener("change", actualizar);
+    $("barra-fija-boton").addEventListener("click", () => {
+      const destino = ultimo ? $("t-comparacion") : (faltantes(parametros()).length ? $("ajustes") : $("valores"));
+      destino.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      if (ultimo) destino.focus({ preventScroll: true });
+    });
+  })();
+
+  // ---------- Llévate la cuenta ----------
+  $("copiar-resumen").addEventListener("click", () => {
+    const estado = $("estado-copia");
+    const area = $("resumen-texto");
+    if (!ultimo) { estado.textContent = "Primero completa los valores para tener una cuenta que copiar."; return; }
+    const texto = R.textoResumen(ultimo);
+    area.value = texto;
+    const aMano = () => {
+      area.hidden = false;
+      area.focus();
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      if (ok) { estado.textContent = "Resumen copiado. Pégalo en WhatsApp o en un correo."; return; }
+      estado.textContent = "Tu navegador no dejó copiar solo: el resumen está seleccionado abajo, cópialo con el menú o con Ctrl+C.";
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(texto).then(() => {
+        area.hidden = false;
+        estado.textContent = "Resumen copiado. Pégalo en WhatsApp o en un correo.";
+      }, aMano);
+    } else aMano();
+  });
+  $("imprimir").addEventListener("click", () => window.print());
+
+  // ---------- ¿Es de verdad prestación de servicios? ----------
+  const respuestas = {}; // solo en memoria: no se guarda ni se envía
+  const OPCIONES = [["si", "Sí"], ["no", "No"], ["nose", "No sé"]];
+  const enlaceFuente = (k) => `<a href="${S.FUENTES[k].url}" target="_blank" rel="noopener">${S.FUENTES[k].nombre}</a>`;
+
+  function armarSenales() {
+    $("senales-form").innerHTML = S.SENALES.map((s, i) => `
+      <fieldset class="pregunta" data-id="${s.id}">
+        <legend class="pregunta__texto"><span class="pregunta__num" aria-hidden="true">${i + 1}</span><span data-pregunta="${s.id}"></span></legend>
+        <div class="pregunta__ops">${OPCIONES.map(([v, t]) =>
+          `<label class="op"><input type="radio" name="s-${s.id}" value="${v}"><span>${t}</span></label>`).join("")}</div>
+      </fieldset>`).join("");
+    $("senales-fuentes").innerHTML = Object.keys(S.FUENTES).map((k) => `<li>${enlaceFuente(k)}</li>`).join("");
+    $("senales-aviso").textContent = S.TEXTOS.aviso;
+    $("senales-form").addEventListener("change", (ev) => {
+      const m = /^s-(.+)$/.exec(ev.target.name || "");
+      if (m) { respuestas[m[1]] = ev.target.value; renderSenales(); }
+    });
+    $("senales-form").addEventListener("submit", (ev) => ev.preventDefault());
+    $("senales-borrar").addEventListener("click", () => {
+      Object.keys(respuestas).forEach((k) => delete respuestas[k]);
+      $("senales-form").reset();
+      renderSenales();
+    });
+  }
+
+  function renderSenales() {
+    const m = mirada === "empresa" ? "empresa" : "persona";
+    S.SENALES.forEach((s) => { document.querySelector(`[data-pregunta="${s.id}"]`).textContent = s[m]; });
+    $("senales-intro").innerHTML = `${S.TEXTOS.intro[m]} <span class="fuente-corta">(${S.TEXTOS.intro.fuente})</span>`;
+    const r = S.evaluar(respuestas);
+    $("senales-nivel").textContent = S.textoNivel(r, m);
+    $("senales-resultado").dataset.nivel = r.nivel;
+    const pres = $("senales-presuncion");
+    pres.hidden = !r.personal;
+    pres.textContent = r.personal ? `${S.TEXTOS.presuncion.texto} (${S.TEXTOS.presuncion.fuente})` : "";
+    $("senales-marcadas").innerHTML = r.si.map((id) => {
+      const s = S.porId(id);
+      return `<li><span class="marcada__senal">${s.senal}</span><span class="marcada__fuente">${s.fuente}</span></li>`;
+    }).join("");
+    $("senales-hacer").innerHTML = S.TEXTOS.queHacer[m].map((x) =>
+      `<li>${x.texto}${x.fuente ? ` <span class="fuente-corta">(${x.fuente})</span>` : ""}</li>`).join("");
+  }
 
   // ---------- Inicio (los valores pueden venir en el enlace) ----------
   function desdeEnlace() {
     const q = new URLSearchParams(location.hash.slice(1));
     if (q.get("salario")) escribir($("salario"), parseInt(q.get("salario"), 10) || 0);
     if (q.get("honorario")) escribir($("honorario"), parseInt(q.get("honorario"), 10) || 0);
+    const a = parseInt(q.get("anio") || String(C.ANIO_POR_DEFECTO), 10);
+    if (a !== anio) ponerAnio(a);
     ponerMirada(q.get("mirada") || mirada);
   }
+  armarSenales();
   restablecer();
   desdeEnlace();
   window.addEventListener("hashchange", desdeEnlace);

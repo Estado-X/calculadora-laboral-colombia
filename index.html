@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="version" content="2">
 <title>¿Contrato laboral o prestación de servicios? · Estado X</title>
-<meta name="description" content="Calculadora abierta: cuánto te queda al año y cuánto cuesta un contrato laboral frente a uno de prestación de servicios en Colombia, con las reglas de 2026.">
+<meta name="description" content="Calculadora abierta y gratis: cuánto te queda al año y cuánto cuesta un contrato laboral frente a uno de prestación de servicios en Colombia, con las reglas de 2026 y lista para 2027. Revisa también las señales de una relación laboral.">
 <meta property="og:title" content="¿Contrato laboral o prestación de servicios?">
-<meta property="og:description" content="Haz la cuenta completa: prestaciones, aportes y retención en la fuente, para quien recibe la oferta y para quien contrata.">
+<meta property="og:description" content="Haz la cuenta completa: prestaciones, aportes y retención en la fuente, para quien recibe la oferta y para quien contrata. Y revisa si tu contrato tiene señales de una relación laboral.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/estilos.css">
 </head>
@@ -14,7 +15,7 @@
 <header class="banda">
   <div class="contenedor banda__in">
     <p class="kicker">Calculadora abierta · Estado X</p>
-    <h1>¿Contrato laboral o <em>prestación de servicios</em>?</h1>
+    <h1>¿Contrato laboral o <span class="destacado">prestación de servicios</span>?</h1>
     <p class="banda__sub">Por el mismo valor al mes no te queda lo mismo ni le cuesta lo mismo a quien contrata. Haz la cuenta completa con las reglas de <span data-anio>2026</span>.</p>
 
     <div class="mirada" role="radiogroup" aria-label="¿Desde qué lado haces la cuenta?">
@@ -22,7 +23,7 @@
       <button type="button" class="mirada__op" data-mirada="empresa" role="radio" aria-checked="false">Voy a contratar a alguien</button>
     </div>
 
-    <div class="veredicto" aria-live="polite">
+    <div class="veredicto" id="veredicto" aria-live="polite">
       <div class="veredicto__cifra">
         <span class="veredicto__etq" id="v-etq">Diferencia al año</span>
         <strong id="v-cifra">…</strong>
@@ -34,9 +35,17 @@
 </header>
 
 <main class="contenedor">
-  <section class="bloque entradas" aria-labelledby="t-valores">
+  <section class="bloque entradas" id="valores" aria-labelledby="t-valores">
     <div class="tarjeta">
-      <h2 id="t-valores">Los valores</h2>
+      <div class="entradas__cab">
+        <h2 id="t-valores">Los valores</h2>
+        <div class="anio" role="radiogroup" aria-label="Año de las reglas">
+          <span class="anio__etq" aria-hidden="true">Reglas de</span>
+          <button type="button" class="anio__op activa" data-anio-op="2026" role="radio" aria-checked="true">2026</button>
+          <button type="button" class="anio__op" data-anio-op="2027" role="radio" aria-checked="false">2027</button>
+        </div>
+      </div>
+      <p class="aviso-anio" id="aviso-anio">En enero cambian el salario mínimo, el auxilio de transporte y la UVT. Los de 2027 se cargan cuando salgan el decreto y la resolución de la DIAN.</p>
       <div class="campos">
         <div class="campo">
           <label for="salario">Salario mensual del contrato laboral</label>
@@ -54,7 +63,7 @@
         <button type="button" class="boton boton--claro" id="equivalente">Poner el honorario equivalente</button>
       </div>
 
-      <details class="ajustes">
+      <details class="ajustes" id="ajustes">
         <summary>Ajustes y valores del año</summary>
         <div class="ajustes__in">
           <div class="campo">
@@ -72,25 +81,29 @@
           <div class="campos campos--tres">
             <div class="campo">
               <label for="p-smmlv">Salario mínimo</label>
-              <div class="peso"><span aria-hidden="true">$</span><input id="p-smmlv" inputmode="numeric" autocomplete="off"></div>
+              <div class="peso"><span aria-hidden="true">$</span><input id="p-smmlv" inputmode="numeric" autocomplete="off" aria-describedby="fuente-smmlv"></div>
+              <p class="campo__ayuda" id="fuente-smmlv"></p>
             </div>
             <div class="campo">
               <label for="p-aux">Auxilio de transporte</label>
-              <div class="peso"><span aria-hidden="true">$</span><input id="p-aux" inputmode="numeric" autocomplete="off"></div>
+              <div class="peso"><span aria-hidden="true">$</span><input id="p-aux" inputmode="numeric" autocomplete="off" aria-describedby="fuente-aux"></div>
+              <p class="campo__ayuda" id="fuente-aux"></p>
             </div>
             <div class="campo">
               <label for="p-uvt">UVT</label>
-              <div class="peso"><span aria-hidden="true">$</span><input id="p-uvt" inputmode="numeric" autocomplete="off"></div>
+              <div class="peso"><span aria-hidden="true">$</span><input id="p-uvt" inputmode="numeric" autocomplete="off" aria-describedby="fuente-uvt"></div>
+              <p class="campo__ayuda" id="fuente-uvt"></p>
             </div>
           </div>
-          <p class="nota">Valores de <span data-anio>2026</span>. El decreto del salario mínimo tiene demandas pendientes en el Consejo de Estado; si cambia, escribe aquí el valor nuevo. <button type="button" class="enlace" id="restablecer">Volver a los valores de <span data-anio>2026</span></button></p>
+          <p class="nota" id="nota-anio"></p>
+          <p class="nota"><button type="button" class="enlace" id="restablecer">Volver a los valores de <span data-anio>2026</span></button></p>
         </div>
       </details>
     </div>
   </section>
 
   <section class="bloque" aria-labelledby="t-comparacion">
-    <h2 id="t-comparacion">La cuenta completa</h2>
+    <h2 id="t-comparacion" tabindex="-1">La cuenta completa</h2>
     <p class="ayuda" id="ayuda-comparacion"></p>
     <div class="barras" id="barras" aria-hidden="true"></div>
     <div class="dos">
@@ -109,14 +122,48 @@
         <ul class="extras" id="p-extras"></ul>
       </article>
     </div>
-    <div class="equivalencia tarjeta" aria-live="polite">
+    <div class="equivalencia" aria-live="polite">
       <p class="kicker kicker--oliva">Equivalencia</p>
       <p id="equiv-texto" class="equivalencia__texto"></p>
+    </div>
+
+    <div class="llevar">
+      <h3>Llévate la cuenta</h3>
+      <p class="ayuda">Un resumen corto con los dos valores, lo que queda o cuesta al año y el honorario equivalente, listo para WhatsApp o correo.</p>
+      <div class="acciones">
+        <button type="button" class="boton" id="copiar-resumen">Copiar resumen</button>
+        <button type="button" class="boton boton--claro" id="imprimir">Imprimir o guardar en PDF</button>
+      </div>
+      <p class="llevar__estado" id="estado-copia" role="status"></p>
+      <textarea id="resumen-texto" class="resumen-texto" rows="10" readonly hidden aria-label="Resumen para copiar"></textarea>
+    </div>
+  </section>
+
+  <section class="bloque senales" id="senales" aria-labelledby="t-senales">
+    <h2 id="t-senales">¿Es de verdad prestación de servicios?</h2>
+    <p class="senales__intro" id="senales-intro"></p>
+    <form class="senales__lista" id="senales-form" novalidate>
+      <!-- Las preguntas las escribe assets/app.js a partir de assets/senales.js -->
+    </form>
+    <div class="senales__resultado" id="senales-resultado" aria-live="polite">
+      <p class="senales__nivel" id="senales-nivel"></p>
+      <p class="senales__presuncion" id="senales-presuncion" hidden></p>
+      <ul class="senales__marcadas" id="senales-marcadas"></ul>
+    </div>
+    <div class="senales__hacer">
+      <h3>Qué puedes hacer</h3>
+      <ol id="senales-hacer"></ol>
+      <p class="nota" id="senales-aviso"></p>
+      <details class="senales__fuentes">
+        <summary>Fuentes, verificadas en el texto oficial el 26 de noviembre de 2026</summary>
+        <ul id="senales-fuentes"></ul>
+      </details>
+      <p class="nota"><button type="button" class="enlace" id="senales-borrar">Borrar mis respuestas</button></p>
     </div>
   </section>
 
   <section class="bloque dos" aria-label="Cómo se calcula y límites">
-    <div class="tarjeta">
+    <div>
       <h2>Cómo se calcula</h2>
       <ul class="reglas">
         <li><strong>Contrato laboral.</strong> Prima de servicios (un mes al año) y cesantías (un mes al año), con el auxilio de transporte en la base; intereses del 12 % sobre las cesantías; 15 días hábiles de vacaciones pagadas. El trabajador aporta 4 % a salud y 4 % a pensión.</li>
@@ -128,29 +175,54 @@
       </ul>
       <p class="nota">Fuentes: Código Sustantivo del Trabajo; Ley 100 de 1993 y Ley 797 de 2003; Ley 2277 de 2022, art. 89; Estatuto Tributario, arts. 114-1, 206 y 383; Decretos 1469 y 1470 de 2025; Resolución DIAN 000238 de 2025; <a href="https://www.ugpp.gov.co/wp-content/uploads/2026/01/ABC-Trabajador-Independiente-Contrato-Prestacion-Servicios.pdf" target="_blank" rel="noopener">guía de la UGPP para independientes</a>.</p>
     </div>
-    <div class="tarjeta">
+    <div>
       <h2>Límites</h2>
       <ul class="reglas">
         <li>Es una guía para comparar, <strong>no una liquidación oficial</strong> ni asesoría legal o tributaria.</li>
         <li>La retención en la fuente es un anticipo del impuesto de renta, no el impuesto final. No incluye otras deducciones (dependientes, intereses de vivienda, medicina prepagada) ni el tope del 40 % con otras rentas exentas.</li>
         <li>Las cesantías y sus intereses se tratan como exentos. Para salarios promedio de más de 350 UVT, la ley solo exime una parte.</li>
         <li>No incluye salario integral, horas extra, recargos, dotación, indemnizaciones, IVA ni ICA del contratista, ni aportes voluntarios.</li>
-        <li>La calculadora compara costos y no dice qué figura corresponde. Si hay subordinación, horario y continuidad, la ley trata la relación como un contrato laboral.</li>
+        <li>La cuenta compara costos y no dice qué figura corresponde. Para eso están las señales de arriba, que tampoco son un veredicto.</li>
         <li>Las equivalencias son aproximadas en los saltos que trae la ley: al pasar de dos mínimos se pierde el auxilio de transporte, desde cuatro entra el Fondo de Solidaridad y la tabla de retención tiene escalones.</li>
-        <li>La reforma pensional (Ley 2381 de 2024) empieza a regir el 1 de abril de 2027 y cambiará parte de estas reglas.</li>
+        <li>La reforma pensional (Ley 2381 de 2024) empieza a regir el 1 de abril de 2027 y cambiará parte de estas reglas. La cuenta de 2027 usa las reglas de hoy.</li>
       </ul>
+    </div>
+  </section>
+
+  <section class="bloque colaborar" id="colaborar" aria-labelledby="t-colaborar">
+    <h2 id="t-colaborar">Cómo colaborar</h2>
+    <p class="colaborar__lead">Esta calculadora es abierta y gratis. Úsala, cópiala y ayúdanos a mejorarla: no hace falta saber programar.</p>
+    <ul class="colaborar__lista">
+      <li><strong>¿Un cálculo no te cuadra?</strong> Cuéntanos con los valores que usaste y lo que esperabas: lo volvemos una prueba para que no vuelva a pasar.</li>
+      <li><strong>¿Cambió una norma o salió el decreto de 2027?</strong> Avísanos con el enlace a la fuente oficial.</li>
+      <li><strong>¿Sabes programar?</strong> Toma una tarea marcada como «good first issue»: horas extra y recargos, salario integral o la página en inglés.</li>
+    </ul>
+    <div class="acciones">
+      <a class="boton" href="https://github.com/Estado-X/calculadora-laboral-colombia/issues/new/choose" target="_blank" rel="noopener">Abrir un aviso en GitHub</a>
+      <a class="boton boton--claro" href="https://github.com/Estado-X/calculadora-laboral-colombia/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Guía para colaborar</a>
     </div>
   </section>
 </main>
 
 <footer class="pie">
   <div class="contenedor pie__in">
-    <p>Todo se calcula en tu navegador: los valores que escribes no se envían a ningún lado.</p>
-    <p>Inspirada en <a href="https://github.com/Zippland/worth-calculator" target="_blank" rel="noopener">worth-calculator</a> de Zylan (licencia MIT). Código abierto en <a href="https://github.com/Estado-X/calculadora-laboral-colombia" target="_blank" rel="noopener">GitHub</a>.</p>
+    <p>Todo se calcula en tu navegador: los valores y las respuestas que escribes no se envían a ningún lado.</p>
+    <p>Inspirada en <a href="https://github.com/Zippland/worth-calculator" target="_blank" rel="noopener">worth-calculator</a> de Zylan (licencia MIT). Código abierto en <a href="https://github.com/Estado-X/calculadora-laboral-colombia" target="_blank" rel="noopener">GitHub</a>, con licencia MIT: puedes usarla y mejorarla gratis.</p>
     <p class="firma">Hecho por <a href="https://estadox.com" target="_blank" rel="noopener">Estado <em>X</em></a></p>
   </div>
 </footer>
+
+<div class="barra-fija" id="barra-fija" hidden>
+  <button type="button" class="barra-fija__boton" id="barra-fija-boton">
+    <span class="barra-fija__cifra" id="bf-cifra">…</span>
+    <span class="barra-fija__etq" id="bf-etq"></span>
+    <span class="barra-fija__ir" aria-hidden="true">Ver el detalle</span>
+  </button>
+</div>
+
 <script src="assets/calculo.js"></script>
+<script src="assets/senales.js"></script>
+<script src="assets/resumen.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
