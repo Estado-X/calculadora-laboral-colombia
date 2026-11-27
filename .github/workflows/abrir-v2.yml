@@ -1,0 +1,133 @@
+# Abre la versión 2 de la calculadora laboral: une la rama v2 en main.
+#
+# Cuándo: tres intentos, hora de Bogotá (UTC−5):
+#   dom 27 dic 2026, 11:17 p. m.  ·  lun 28 dic, 2:17 a. m.  ·  lun 28 dic, 5:17 a. m.
+# El post sale el lun 28 dic a las 3:00 p. m. (el vie 25 es Navidad).
+#
+# Seguros:
+#   - Ventana: solo une entre el dom 27 dic a las 11:00 p. m. y el lun 28 dic a las 3:00 p. m.
+#     (la hora del post), porque GitHub corre las tareas programadas entre 6 y 14 horas tarde.
+#   - Si ya pasó la ventana y la V2 no quedó en main, termina en rojo sin unir, para que llegue
+#     el correo de fallo.
+#   - A mano («Run workflow»): dentro de la ventana une normal. Fuera de ella termina en rojo,
+#     salvo que se marque la casilla «forzar» (la decisión es de quien lo corre).
+#   - Si v2 ya está en main, no vuelve a unir: solo comprueba la página.
+#   - Unión normal (git merge --no-ff), nunca un push forzado. Si hay choque, falla en rojo y no toca main.
+#   - Al final comprueba que la página en vivo diga <meta name="version" content="2">
+#     (espera hasta 10 minutos) y, si todo salió bien, se apaga.
+# Solo usa acciones de GitHub. No borra la rama v2.
+name: abrir-v2
+
+on:
+  schedule:
+    - cron: "17 4 28 12 *"   # dom 27 dic, 11:17 p. m. Bogotá
+    - cron: "17 7 28 12 *"   # lun 28 dic, 2:17 a. m. Bogotá
+    - cron: "17 10 28 12 *"  # lun 28 dic, 5:17 a. m. Bogotá
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Unir aunque se esté fuera de la ventana (dom 27 dic 11:00 p. m. a lun 28 dic 3:00 p. m., Bogotá)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: abrir-v2
+  cancel-in-progress: false
+
+jobs:
+  unir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PAGINA: https://estado-x.github.io/calculadora-laboral-colombia/
+      INICIO: "2026-12-27T23:00:00-05:00"
+      FIN: "2026-12-28T15:00:00-05:00"
+      FORZAR: ${{ github.event.inputs.forzar || 'false' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: ¿Ya está la V2 en main?
+        id: estado
+        run: |
+          if ! git fetch origin v2; then
+            echo "::error::No existe la rama v2 en GitHub. No hay nada que unir."
+            exit 1
+          fi
+          if git merge-base --is-ancestor origin/v2 HEAD; then echo "unida=si" >> "$GITHUB_OUTPUT"; else echo "unida=no" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Seguro de fecha
+        id: fecha
+        env:
+          UNIDA: ${{ steps.estado.outputs.unida }}
+        run: |
+          ahora=$(date -u +%s)
+          inicio=$(date -d "$INICIO" +%s)
+          fin=$(date -d "$FIN" +%s)
+          echo "Ahora en Bogotá: $(TZ=America/Bogota date '+%Y-%m-%d %H:%M') · evento: $GITHUB_EVENT_NAME · forzar: $FORZAR · V2 en main: $UNIDA"
+          if [ "$ahora" -ge "$inicio" ] && [ "$ahora" -le "$fin" ]; then
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$FORZAR" = "true" ]; then
+            echo "::warning::Fuera de la ventana, pero se marcó «forzar»: se une igual."
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "seguir=no" >> "$GITHUB_OUTPUT"
+          if [ "$ahora" -gt "$fin" ]; then
+            echo "vencido=si" >> "$GITHUB_OUTPUT"
+            if [ "$UNIDA" != "si" ]; then
+              echo "::error::Ya pasó la ventana (lun 28 dic, 3:00 p. m.) y la V2 no está en main. No se unió nada: revísalo y córrelo a mano con «forzar» si sigue en pie."
+              exit 1
+            fi
+            echo "::notice::Ya pasó la ventana y la V2 ya está en main. Nada que hacer."
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "::error::Todavía no empieza la ventana (dom 27 dic, 11:00 p. m.). No se unió nada. Si de verdad hay que abrirla ya, córrelo con «forzar»."
+            exit 1
+          fi
+          echo "::notice::Todavía no empieza la ventana. No se une nada."
+
+      - name: Unir v2 en main
+        if: steps.fecha.outputs.seguir == 'si'
+        run: |
+          if git merge-base --is-ancestor origin/v2 HEAD; then
+            echo "::notice::La V2 ya está en main. No se une de nuevo."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git merge --no-ff origin/v2 -m "Versión 2"; then
+            git merge --abort || true
+            echo "::error::La rama v2 choca con main. No se tocó main: hay que revisarlo a mano."
+            exit 1
+          fi
+          git push origin HEAD:main
+
+      - name: Comprobar la página en vivo
+        if: steps.fecha.outputs.seguir == 'si'
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsSL -H "Cache-Control: no-cache" "${PAGINA}?v2=$(date +%s)" | grep -q '<meta name="version" content="2">'; then
+              echo "La página en vivo ya muestra la versión 2."
+              exit 0
+            fi
+            echo "Intento $i de 20: todavía no. Espero 30 segundos."
+            sleep 30
+          done
+          echo "::error::A los 10 minutos la página no muestra la versión 2. Revisa Pages en Settings › Pages y la pestaña Actions."
+          exit 1
+
+      - name: Apagarse
+        if: steps.fecha.outputs.seguir == 'si' || steps.fecha.outputs.vencido == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable abrir-v2.yml --repo "$GITHUB_REPOSITORY"
